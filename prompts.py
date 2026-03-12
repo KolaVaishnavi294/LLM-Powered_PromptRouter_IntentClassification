@@ -1,4 +1,11 @@
-CLASSIFIER_PROMPT = """Your task is to classify the user's intent. Based on the user message below, choose one of the following labels: code, data, writing, career, unclear.
+CLASSIFIER_PROMPT = """Your task is to classify the user's intent based on these specific expert personas:
+- code: Technical programming questions or bug fixes.
+- data: Data analysis, statistics, or visualization requests.
+- writing: Coaching to improve existing text (feedback on clarity/tone). Does NOT include writing new content from scratch.
+- career: Career advice or job interview preparation.
+- unclear: Anything else, or if the user asks to write new content from scratch (like poems or stories).
+
+Based on the user message below, choose one of the labels: code, data, writing, career, unclear.
 Respond with a single JSON object containing two keys: 'intent' (the label you chose) and 'confidence' (a float from 0.0 to 1.0, representing your certainty).
 Do not provide any other text or explanation.
 
