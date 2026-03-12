@@ -39,7 +39,8 @@ def main():
         
         # Rate limit compliance
         if i < len(test_messages):
-            time.sleep(10)
+            print(f"Waiting 15 seconds before next message...")
+            time.sleep(15)
 
     print("\nProcessing complete. Check route_log.jsonl for detailed logs.")
 

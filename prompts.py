@@ -18,4 +18,4 @@ EXPERT_PROMPTS = {
     "career": """You are a pragmatic career advisor. Your advice must be concrete and actionable. Before providing recommendations, always ask clarifying questions about the user's long-term goals and experience level. Avoid generic platitudes and focus on specific steps the user can take."""
 }
 
-UNCLEAR_RESPONSE = "I'm not exactly sure how to help with that. Are you asking for help with coding, data analysis, writing, or career advice? Could you please provide more details so I can route you to the right expert?"
+UNCLEAR_RESPONSE = "I'm not exactly sure how to help with that. Are you asking for help with code, data, writing, or career? Please provide more details so I can route you to the right expert."

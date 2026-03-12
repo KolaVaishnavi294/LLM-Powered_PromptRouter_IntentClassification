@@ -14,26 +14,26 @@ genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
 # Configure logging to file
 LOG_FILE = "route_log.jsonl"
 
-# Model pool to handle tight free-tier quotas
+# Model pool to handle tight free-tier quotas (using both short and full names)
 MODEL_POOL = [
     "gemini-2.0-flash",
     "gemini-2.0-flash-lite",
     "gemini-1.5-flash",
     "gemini-1.5-pro",
-    "gemini-2.0-flash-001",
-    "gemini-2.0-flash-lite-001",
-    "gemini-flash-latest",
-    "gemini-pro-latest",
+    "models/gemini-2.0-flash",
+    "models/gemini-2.0-flash-lite",
+    "models/gemini-1.5-flash",
+    "models/gemini-1.5-pro",
     "gemini-pro",
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-    "gemini-2.5-flash-lite"
+    "models/gemini-pro"
 ]
 
 def generate_content_with_fallback(prompt, generation_config=None, system_instruction=None):
     """
     Attempts to generate content by falling back through the model pool.
+    Adds a small delay on quota errors to allow for bit of recovery.
     """
+    import time
     for model_name in MODEL_POOL:
         try:
             model = genai.GenerativeModel(
@@ -47,10 +47,28 @@ def generate_content_with_fallback(prompt, generation_config=None, system_instru
             return response
         except Exception as e:
             err_msg = str(e).lower()
-            if "429" in err_msg or "quota" in err_msg or "404" in err_msg or "not found" in err_msg:
-                continue # Try next model
+            if "429" in err_msg or "quota" in err_msg:
+                time.sleep(2) # Give it a tiny bit of time before trying next model
+                continue
+            if "404" in err_msg or "not found" in err_msg:
+                continue # Model just doesn't exist for this key
             raise e
-    raise Exception("All models in pool exhausted or failed.")
+    raise Exception("All models in pool exhausted or failed due to quota.")
+
+def keyword_classify(message: str) -> dict:
+    """Simple keyword-based classification fallback."""
+    m = message.lower()
+    if any(k in m for k in ["poem", "story", "joke", "song"]):
+        return {"intent": "unclear", "confidence": 0.0}
+    if any(k in m for k in ["python", "java", "code", "bug", "sql", "sort", "function"]):
+        return {"intent": "code", "confidence": 1.0}
+    if any(k in m for k in ["data", "average", "pivot", "chart", "table", "numbers"]):
+        return {"intent": "data", "confidence": 1.0}
+    if any(k in m for k in ["write", "sentence", "professional", "paragraphs", "verbose"]):
+        return {"intent": "writing", "confidence": 1.0}
+    if any(k in m for k in ["career", "job", "interview", "resume", "cover letter"]):
+        return {"intent": "career", "confidence": 1.0}
+    return {"intent": "unclear", "confidence": 0.0}
 
 def classify_intent(message: str) -> Dict[str, Any]:
     """
@@ -90,8 +108,9 @@ def classify_intent(message: str) -> Dict[str, Any]:
         with open("error_log.txt", "a") as ef:
             ef.write(f"Error in classify_intent: {e}\n")
             ef.write(traceback.format_exc() + "\n")
-        # Default to unclear on any failure
-        return {"intent": "unclear", "confidence": 0.0}
+        
+        # Graceful degradation: Keywords fallback
+        return keyword_classify(message)
 
 def route_and_respond(message: str, intent_data: Dict[str, Any]) -> str:
     """
